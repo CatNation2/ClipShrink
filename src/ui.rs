@@ -1,6 +1,7 @@
 //! The ImGui window, the file queue and application state.
 
 use crate::ffmpeg::{self, Job, MediaInfo, Msg, MIB, THUMB_H, THUMB_W};
+use crate::theme;
 use glow::HasContext;
 use imgui::{Condition, Image, ProgressBar, TextureId, Ui, WindowFlags};
 use std::path::{Path, PathBuf};
@@ -320,6 +321,7 @@ impl App {
                 self.actions(ui);
                 ui.child_window("files")
                     .size([0.0, -settings_height])
+                    .border(true)
                     .build(|| self.file_list(ui));
                 ui.separator();
                 self.settings(ui);
@@ -329,7 +331,7 @@ impl App {
     fn settings(&mut self, ui: &Ui) {
         let locked = ui.begin_disabled(self.running.is_some());
         // Target file size input.
-        ui.set_next_item_width(180.0);
+        ui.align_text_to_frame_padding();
         ui.text("Target size per file:");
         ui.same_line();
         ui.set_next_item_width(120.0);
@@ -378,9 +380,11 @@ impl App {
                 .iter()
                 .any(|i| i.info.is_some() && matches!(i.state, State::Ready | State::Failed(_)));
             let disabled = ui.begin_disabled(!pending);
+            let primary = theme::primary_button(ui);
             if ui.button("Compress all") {
                 self.compress_all();
             }
+            drop(primary);
             disabled.end();
             ui.same_line();
             let disabled = ui.begin_disabled(self.items.is_empty());
@@ -440,8 +444,12 @@ impl App {
                         ui.text_wrapped(&item.status);
                     }
                     State::Failed(e) => {
-                        let _red = ui.push_style_color(imgui::StyleColor::Text, [1.0, 0.45, 0.4, 1.0]);
+                        let _red = ui.push_style_color(imgui::StyleColor::Text, theme::ERROR);
                         ui.text_wrapped(e);
+                    }
+                    State::Done => {
+                        let _green = ui.push_style_color(imgui::StyleColor::Text, theme::SUCCESS);
+                        ui.text_wrapped(&item.status);
                     }
                     _ => ui.text_wrapped(&item.status),
                 }
@@ -458,6 +466,7 @@ impl App {
                     ui.same_line();
                 }
                 if matches!(item.state, State::Ready | State::Failed(_)) {
+                    let _primary = theme::primary_button(ui);
                     if ui.button("Compress") {
                         compress = Some(index);
                     }

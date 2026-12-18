@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod ffmpeg;
+mod theme;
 mod ui;
 
 use anyhow::{Context as _, Result};
@@ -52,6 +53,7 @@ fn main() -> Result<()> {
     // Dear ImGui.
     let mut imgui = imgui::Context::create();
     imgui.set_ini_filename(None);
+    theme::apply(imgui.style_mut());
     let mut platform = WinitPlatform::new(&mut imgui);
     platform.attach_window(imgui.io_mut(), &window, HiDpiMode::Default);
     load_font(&mut imgui, window.scale_factor() as f32);
@@ -82,7 +84,8 @@ fn main() -> Result<()> {
         }
         Event::WindowEvent { event: WindowEvent::RedrawRequested, .. } => {
             unsafe {
-                renderer.gl_context().clear_color(0.08, 0.09, 0.10, 1.0);
+                let [r, g, b, a] = theme::BG;
+                renderer.gl_context().clear_color(r, g, b, a);
                 renderer.gl_context().clear(glow::COLOR_BUFFER_BIT);
             }
             app.update(renderer.gl_context());
